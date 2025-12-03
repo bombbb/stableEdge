@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <!-- 定义日志文件路径 -->
+    <property name="LOG_HOME" value="logs"/>
+    <property name="LOG_FILE_NAME" value="stableEdge"/>
+    
+    <!-- 控制台输出 -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    
+    <!-- 文件输出 - 按日期和大小滚动 -->
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${LOG_HOME}/${LOG_FILE_NAME}.log</file>
+        
+        <!-- 滚动策略：按日期和大小 -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <!-- 日志文件名模式：按日期滚动 -->
+            <fileNamePattern>${LOG_HOME}/${LOG_FILE_NAME}-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            
+            <!-- 单个日志文件最大大小：200MB -->
+            <maxFileSize>200MB</maxFileSize>
+            
+            <!-- 保留7天的日志 -->
+            <maxHistory>7</maxHistory>
+            
+            <!-- 总日志大小限制：2GB -->
+            <totalSizeCap>2GB</totalSizeCap>
+            
+            <!-- 清理策略：当总大小超过限制时删除最旧的文件 -->
+            <cleanHistoryOnStart>true</cleanHistoryOnStart>
+        </rollingPolicy>
+        
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    
+    <!-- 根日志级别 -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+    
+    <!-- 项目包日志级别 -->
+    <logger name="com.stableedge" level="INFO"/>
+    
+    <!-- WebSocket库日志级别 -->
+    <logger name="org.java_websocket" level="WARN"/>
+</configuration>
+

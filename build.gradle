@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.stableedge'
+version = '1.0.0'
+sourceCompatibility = '17'
+targetCompatibility = '17'
+
+// 配置编码为UTF-8
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // WebSocket客户端
+    implementation 'org.java-websocket:Java-WebSocket:1.5.4'
+    
+    // JSON解析
+    implementation 'com.google.code.gson:gson:2.10.1'
+    
+    // 日志框架
+    implementation 'ch.qos.logback:logback-classic:1.4.14'
+    implementation 'org.slf4j:slf4j-api:2.0.9'
+}
+
+application {
+    mainClass = 'com.stableedge.Main'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
