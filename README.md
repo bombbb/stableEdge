@@ -1,14 +1,28 @@
-# StableEdge - Binance WebSocket 交易对数据抓取
+# StableEdge - 稳定币套利交易系统
 
-Java实现的Binance WebSocket客户端，用于实时抓取FDUSDUSDT和USDCUSDT交易对的价格和深度数据。
+StableEdge 是一个基于价格差套利（Mispricing Arbitrage）的交易系统，利用 FDUSDUSDT 和 USDCUSDT 两个稳定币交易对之间的短期价格偏离进行套利。
 
 ## 功能特性
 
+### 数据抓取
 - ✅ 实时抓取两个交易对（FDUSDUSDT、USDCUSDT）的Ticker和Depth数据
 - ✅ 每秒打印一次数据快照日志
 - ✅ 自动重连机制
 - ✅ 日志管理：保留7天，总大小超过2GB自动删除旧日志
+
+### 套利系统（规划中）
+- 🔄 延迟对齐（combineLatest策略）
+- 🔄 滑点估算
+- 🔄 套利机会检测
+- 🔄 风控管理
+- 🔄 订单执行
+- 🔄 持仓管理
+- 🔄 数据持久化（PostgreSQL + TimescaleDB）
+
+### 技术特点
 - ✅ 轻量级实现，不依赖Spring Boot
+- ✅ 内存优先的数据访问策略
+- ✅ 异步批量写入数据库
 
 ## 项目结构
 
@@ -16,11 +30,34 @@ Java实现的Binance WebSocket客户端，用于实时抓取FDUSDUSDT和USDCUSDT
 stableEdge/
 ├── build.gradle                    # Gradle构建配置
 ├── settings.gradle                 # Gradle设置
+├── docs/
+│   └── 套利流程设计.md              # 套利系统流程设计文档
+├── middleware/
+│   └── db/                        # 数据库配置
+│       ├── docker-compose.yml     # Docker Compose配置
+│       ├── init.sql               # 数据库初始化脚本
+│       ├── schemas/               # 表结构定义
+│       │   ├── market_tick.sql    # 市场行情表
+│       │   ├── trade_intent.sql   # 交易意图表
+│       │   ├── orders.sql         # 订单表
+│       │   ├── fills.sql          # 成交详情表
+│       │   ├── position.sql      # 持仓表
+│       │   ├── risk_log.sql       # 风控日志表
+│       │   ├── metrics.sql        # 每日统计表
+│       │   └── balance_change.sql # 余额变化表
+│       ├── start-db.bat/sh        # 数据库启动脚本
+│       ├── stop-db.bat/sh         # 数据库停止脚本
+│       ├── restart-db.bat/sh      # 数据库重启脚本
+│       ├── README.md              # 数据库说明文档
+│       └── 常见SQL.md             # 常用SQL查询
 ├── src/
 │   └── main/
 │       ├── java/
 │       │   └── com/stableedge/
 │       │       ├── Main.java                    # 主入口
+│       │       ├── service/
+│       │       │   ├── CoreService.java         # 核心业务逻辑
+│       │       │   └── DataFetcher.java         # 数据抓取服务
 │       │       ├── websocket/
 │       │       │   ├── BinanceWebSocketClient.java    # WebSocket客户端
 │       │       │   └── MarketDataHandler.java         # 市场数据处理
@@ -94,24 +131,96 @@ java -jar build/libs/stableEdge-1.0.0.jar
 =====================================
 ```
 
+## 数据库
+
+### 快速启动
+
+StableEdge 使用 PostgreSQL 14 + TimescaleDB 作为数据库。
+
+**启动数据库：**
+```bash
+# Windows
+cd middleware/db
+start-db.bat
+
+# Linux/Mac
+cd middleware/db
+./start-db.sh
+```
+
+**访问pgAdmin：**
+- URL: http://localhost:8080
+- 邮箱: admin@stableedge.com
+- 密码: admin123
+
+详细说明请参考 [middleware/db/README.md](middleware/db/README.md)
+
+### 数据库表结构
+
+- **market_tick**: 市场行情快照表（TimescaleDB超表）
+- **trade_intent**: 交易意图表（记录套利决策理由）
+- **orders**: 订单表
+- **fills**: 成交详情表
+- **position**: 持仓表
+- **risk_log**: 风控日志表
+- **metrics**: 每日统计表
+- **balance_change**: 余额变化表
+
+## 套利流程
+
+StableEdge 套利系统包含7个主要阶段：
+
+1. **系统初始化** - 可交易性检查、组件初始化
+2. **数据收集与对齐** - WebSocket数据接收、延迟对齐
+3. **套利机会检测** - 价格差计算、滑点估算
+4. **风控检查** - 持仓限制、时间限制检查
+5. **下单执行** - 幂等下单、订单监控
+6. **持仓管理** - 裸持仓策略、补腿/平仓决策
+7. **对账与审计** - 成交回报处理、余额对账、数据持久化
+
+详细流程设计请参考 [docs/套利流程设计.md](docs/套利流程设计.md)
+
 ## 技术栈
 
+### 核心框架
 - **Java 17**: 编程语言
 - **Gradle**: 构建工具
+
+### 数据抓取
 - **Java-WebSocket**: WebSocket客户端库
 - **Gson**: JSON解析库
+
+### 数据库
+- **PostgreSQL 14**: 关系数据库
+- **TimescaleDB**: 时序数据库扩展
+
+### 日志
 - **Logback**: 日志框架
 
-## 下一步扩展
+## 开发计划
 
-- [ ] 交易对可交易性检查
-- [ ] 延迟对齐逻辑
-- [ ] 滑点估算
-- [ ] 数据库持久化（PostgreSQL）
+### 已完成
+- ✅ 数据抓取（Ticker + Depth）
+- ✅ 数据库表结构设计
+- ✅ 数据库配置和脚本
+- ✅ 套利流程设计文档
+
+### 进行中
+- 🔄 异步数据存储（内存优先策略）
+- 🔄 延迟对齐逻辑
+- 🔄 滑点估算
+
+### 计划中
+- [ ] 套利机会检测
 - [ ] 风控模块
+- [ ] 订单执行
+- [ ] 持仓管理
 - [ ] Web管理界面
 
 ## 许可证
 
 MIT
+
+
+
 

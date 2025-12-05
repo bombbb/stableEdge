@@ -1,0 +1,2 @@
+timescaledb:5432:stableedge_db:stableedge_user:stableedge_password_2024
+timescaledb:5432:postgres:stableedge_user:stableedge_password_2024

@@ -1,0 +1,26 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "StableEdge TimescaleDB (时序数据库)",
+      "Group": "StableEdge System",
+      "Host": "timescaledb",
+      "Port": 5432,
+      "MaintenanceDB": "stableedge_db",
+      "Username": "stableedge_user",
+      "SSLMode": "prefer",
+      "Comment": "StableEdge套利系统时序数据库 - 存储市场行情、订单、成交、持仓等数据",
+      "PassFile": "/tmp/pgpassfile"
+    },
+    "2": {
+      "Name": "StableEdge PostgreSQL (关系数据库)",
+      "Group": "StableEdge System",
+      "Host": "timescaledb",
+      "Port": 5432,
+      "MaintenanceDB": "postgres",
+      "Username": "stableedge_user",
+      "SSLMode": "prefer",
+      "Comment": "StableEdge套利系统关系数据库 - 存储配置、用户、系统管理数据",
+      "PassFile": "/tmp/pgpassfile"
+    }
+  }
+}

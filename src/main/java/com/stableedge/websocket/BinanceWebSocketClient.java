@@ -62,7 +62,7 @@ public class BinanceWebSocketClient extends WebSocketClient {
      */
     @Override
     public void onOpen(ServerHandshake handshake) {
-        logger.info("WebSocket连接已建立: {}", streamName);
+        logger.info("WebSocket connection established: {}", streamName);
         reconnectAttempts = 0;
     }
 
@@ -78,7 +78,7 @@ public class BinanceWebSocketClient extends WebSocketClient {
         try {
             dataHandler.handleMessage(streamName, message);
         } catch (Exception e) {
-            logger.error("处理消息时发生错误: {}", streamName, e);
+            logger.error("Error processing message: {}", streamName, e);
         }
     }
 
@@ -93,24 +93,24 @@ public class BinanceWebSocketClient extends WebSocketClient {
      */
     @Override
     public void onClose(int code, String reason, boolean remote) {
-        logger.warn("WebSocket连接已关闭: {} (code: {}, reason: {}, remote: {})", 
+        logger.warn("WebSocket connection closed: {} (code: {}, reason: {}, remote: {})", 
                 streamName, code, reason, remote);
         
         if (shouldReconnect && reconnectAttempts < MAX_RECONNECT_ATTEMPTS) {
             reconnectAttempts++;
-            logger.info("尝试重连 ({}/{}): {}", reconnectAttempts, MAX_RECONNECT_ATTEMPTS, streamName);
+            logger.info("Attempting reconnect ({}/{}): {}", reconnectAttempts, MAX_RECONNECT_ATTEMPTS, streamName);
             
             try {
                 Thread.sleep(RECONNECT_DELAY_MS);
                 reconnect();
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-                logger.error("重连等待被中断", e);
+                logger.error("Reconnect wait interrupted", e);
             } catch (Exception e) {
-                logger.error("重连失败", e);
+                logger.error("Reconnect failed", e);
             }
         } else if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
-            logger.error("达到最大重连次数，停止重连: {}", streamName);
+            logger.error("Max reconnect attempts reached, stopping reconnect: {}", streamName);
         }
     }
 
@@ -123,7 +123,7 @@ public class BinanceWebSocketClient extends WebSocketClient {
      */
     @Override
     public void onError(Exception ex) {
-        logger.error("WebSocket错误: {}", streamName, ex);
+        logger.error("WebSocket error: {}", streamName, ex);
     }
 
     /**

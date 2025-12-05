@@ -57,7 +57,7 @@ public class MarketDataHandler {
     public MarketDataHandler() {
         // 启动定时打印任务：延迟1秒后开始，之后每1秒执行一次
         scheduler.scheduleAtFixedRate(this::printLatestData, 1, 1, TimeUnit.SECONDS);
-        logger.debug("市场数据处理器已启动，日志输出频率：每秒一次");
+        logger.debug("Market data handler started, log output frequency: once per second");
     }
 
     /**
@@ -65,7 +65,7 @@ public class MarketDataHandler {
      * 
      * 根据流类型（ticker或depth）分发到相应的处理方法
      * 
-     * @param streamName 流名称，如 "fdusdusdt@ticker" 或 "fdusdusdt@depth20@100ms"
+     * @param streamName Stream name, e.g. "fdusdusdt@ticker" or "fdusdusdt@depth20@100ms"
      * @param message JSON格式的WebSocket消息
      */
     public void handleMessage(String streamName, String message) {
@@ -77,10 +77,10 @@ public class MarketDataHandler {
             } else if (streamName.contains("@depth")) {
                 handleDepthMessage(streamName, json);
             } else {
-                logger.debug("未知的流类型: {}", streamName);
+                logger.debug("Unknown stream type: {}", streamName);
             }
         } catch (Exception e) {
-            logger.error("解析消息失败: {}", streamName, e);
+            logger.error("Failed to parse message: {}", streamName, e);
         }
     }
 
@@ -125,7 +125,7 @@ public class MarketDataHandler {
             }
             
         } catch (Exception e) {
-            logger.error("处理ticker消息失败: {}", streamName, e);
+            logger.error("Failed to process ticker message: {}", streamName, e);
         }
     }
 
@@ -184,7 +184,7 @@ public class MarketDataHandler {
             }
             
         } catch (Exception e) {
-            logger.error("处理depth消息失败: {}", streamName, e);
+            logger.error("Failed to process depth message: {}", streamName, e);
         }
     }
 
@@ -213,11 +213,11 @@ public class MarketDataHandler {
      * 定时任务调用此方法，每秒输出一次市场数据
      * 包括两个交易对的Ticker和Depth数据
      * 
-     * 注意：即使某些数据还未到达，也会输出日志，显示"暂无数据"
-     * 这样可以确保日志持续输出，便于监控系统运行状态
+     * Note: Even if some data has not arrived yet, logs will still be output showing "No data (waiting...)"
+     * This ensures continuous log output for system status monitoring
      */
     private void printLatestData() {
-        StringBuilder sb = new StringBuilder("\n========== 市场数据快照 ==========\n");
+        StringBuilder sb = new StringBuilder("\n========== Market Data Snapshot ==========\n");
         
         // FDUSDUSDT数据
         TickerData tickerFDUSD = latestTickerFDUSD.get();
@@ -226,19 +226,19 @@ public class MarketDataHandler {
         if (tickerFDUSD != null) {
             sb.append(String.format("[FDUSDUSDT Ticker] %s\n", tickerFDUSD));
         } else {
-            sb.append("[FDUSDUSDT Ticker] 暂无数据（等待WebSocket数据...）\n");
+            sb.append("[FDUSDUSDT Ticker] No data (waiting for WebSocket data...)\n");
         }
         
         if (depthFDUSD != null) {
             sb.append(String.format("[FDUSDUSDT Depth] %s\n", depthFDUSD));
             if (depthFDUSD.getBids().size() > 0 && depthFDUSD.getAsks().size() > 0) {
-                // 前3档买单：价格最高的3个买单档位
-                // 前3档卖单：价格最低的3个卖单档位
-                sb.append(String.format("  前3档买单: %s\n", formatTopLevels(depthFDUSD.getBids(), 3)));
-                sb.append(String.format("  前3档卖单: %s\n", formatTopLevels(depthFDUSD.getAsks(), 3)));
+                // Top 3 bid levels: highest price bid levels
+                // Top 3 ask levels: lowest price ask levels
+                sb.append(String.format("  Top 3 Bids: %s\n", formatTopLevels(depthFDUSD.getBids(), 3)));
+                sb.append(String.format("  Top 3 Asks: %s\n", formatTopLevels(depthFDUSD.getAsks(), 3)));
             }
         } else {
-            sb.append("[FDUSDUSDT Depth] 暂无数据（等待WebSocket数据...）\n");
+            sb.append("[FDUSDUSDT Depth] No data (waiting for WebSocket data...)\n");
         }
         
         sb.append("\n");
@@ -250,19 +250,19 @@ public class MarketDataHandler {
         if (tickerUSDC != null) {
             sb.append(String.format("[USDCUSDT Ticker] %s\n", tickerUSDC));
         } else {
-            sb.append("[USDCUSDT Ticker] 暂无数据（等待WebSocket数据...）\n");
+            sb.append("[USDCUSDT Ticker] No data (waiting for WebSocket data...)\n");
         }
         
         if (depthUSDC != null) {
             sb.append(String.format("[USDCUSDT Depth] %s\n", depthUSDC));
             if (depthUSDC.getBids().size() > 0 && depthUSDC.getAsks().size() > 0) {
-                // 前3档买单：价格最高的3个买单档位
-                // 前3档卖单：价格最低的3个卖单档位
-                sb.append(String.format("  前3档买单: %s\n", formatTopLevels(depthUSDC.getBids(), 3)));
-                sb.append(String.format("  前3档卖单: %s\n", formatTopLevels(depthUSDC.getAsks(), 3)));
+                // Top 3 bid levels: highest price bid levels
+                // Top 3 ask levels: lowest price ask levels
+                sb.append(String.format("  Top 3 Bids: %s\n", formatTopLevels(depthUSDC.getBids(), 3)));
+                sb.append(String.format("  Top 3 Asks: %s\n", formatTopLevels(depthUSDC.getAsks(), 3)));
             }
         } else {
-            sb.append("[USDCUSDT Depth] 暂无数据（等待WebSocket数据...）\n");
+            sb.append("[USDCUSDT Depth] No data (waiting for WebSocket data...)\n");
         }
         
         sb.append("=====================================\n");
@@ -292,12 +292,48 @@ public class MarketDataHandler {
     }
 
     /**
+     * 获取FDUSDUSDT最新Ticker数据
+     * 
+     * @return 最新的FDUSDUSDT Ticker数据，如果还未接收到数据则返回null
+     */
+    public TickerData getLatestTickerFDUSD() {
+        return latestTickerFDUSD.get();
+    }
+
+    /**
+     * 获取USDCUSDT最新Ticker数据
+     * 
+     * @return 最新的USDCUSDT Ticker数据，如果还未接收到数据则返回null
+     */
+    public TickerData getLatestTickerUSDC() {
+        return latestTickerUSDC.get();
+    }
+
+    /**
+     * 获取FDUSDUSDT最新Depth数据
+     * 
+     * @return 最新的FDUSDUSDT Depth数据，如果还未接收到数据则返回null
+     */
+    public DepthData getLatestDepthFDUSD() {
+        return latestDepthFDUSD.get();
+    }
+
+    /**
+     * 获取USDCUSDT最新Depth数据
+     * 
+     * @return 最新的USDCUSDT Depth数据，如果还未接收到数据则返回null
+     */
+    public DepthData getLatestDepthUSDC() {
+        return latestDepthUSDC.get();
+    }
+
+    /**
      * 关闭数据处理器
      * 
      * 停止定时任务，释放资源
      */
     public void shutdown() {
-        logger.info("正在关闭市场数据处理器...");
+        logger.info("Shutting down market data handler...");
         scheduler.shutdown();
         try {
             if (!scheduler.awaitTermination(5, TimeUnit.SECONDS)) {
@@ -307,7 +343,9 @@ public class MarketDataHandler {
             scheduler.shutdownNow();
             Thread.currentThread().interrupt();
         }
-        logger.info("市场数据处理器已关闭");
+        logger.info("Market data handler closed");
     }
 }
+
+
 

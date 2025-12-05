@@ -54,13 +54,13 @@ public class DataFetcher {
      */
     public void start() throws Exception {
         if (isRunning) {
-            logger.warn("数据抓取服务已在运行中");
+            logger.warn("Data fetcher service is already running");
             return;
         }
         
-        logger.info("========== 启动数据抓取服务 ==========");
-        logger.info("目标交易对: FDUSDUSDT, USDCUSDT");
-        logger.info("数据流: Ticker + Depth (20档深度，100ms更新)");
+        logger.info("========== Starting Data Fetcher Service ==========");
+        logger.info("Target Symbols: FDUSDUSDT, USDCUSDT");
+        logger.info("Data Streams: Ticker + Depth (20 levels, 100ms update)");
         logger.info("=====================================\n");
         
         isRunning = true;
@@ -74,7 +74,7 @@ public class DataFetcher {
         // 连接所有WebSocket
         connectAllClients();
         
-        logger.info("\n所有WebSocket连接已启动，开始持续接收数据...\n");
+        logger.info("\nAll WebSocket connections started, receiving data continuously...\n");
     }
 
     /**
@@ -88,7 +88,7 @@ public class DataFetcher {
         BinanceWebSocketClient tickerClient = new BinanceWebSocketClient(
                 tickerUri, tickerStream, dataHandler);
         clients.add(tickerClient);
-        logger.debug("已创建Ticker连接: {}", tickerStream);
+        logger.debug("Created Ticker connection: {}", tickerStream);
     }
 
     /**
@@ -103,7 +103,7 @@ public class DataFetcher {
         BinanceWebSocketClient depthClient = new BinanceWebSocketClient(
                 depthUri, depthStream, dataHandler);
         clients.add(depthClient);
-        logger.debug("已创建Depth连接: {}", depthStream);
+        logger.debug("Created Depth connection: {}", depthStream);
     }
 
     /**
@@ -115,7 +115,7 @@ public class DataFetcher {
      */
     private void connectAllClients() throws InterruptedException {
         for (BinanceWebSocketClient client : clients) {
-            logger.info("正在连接: {}", client.getStreamName());
+            logger.info("Connecting: {}", client.getStreamName());
             client.connect();
             Thread.sleep(100); // 避免同时连接过多，导致限流
         }
@@ -126,7 +126,7 @@ public class DataFetcher {
      * 
      * Binance WebSocket URL格式: wss://stream.binance.com:9443/ws/{stream}
      * 
-     * @param stream 流名称，如 "fdusdusdt@ticker" 或 "fdusdusdt@depth20@100ms"
+     * @param stream Stream name, e.g. "fdusdusdt@ticker" or "fdusdusdt@depth20@100ms"
      * @return WebSocket URI对象
      * @throws RuntimeException 如果URI构建失败
      */
@@ -135,7 +135,7 @@ public class DataFetcher {
             String wsUrl = String.format("wss://stream.binance.com:9443/ws/%s", stream);
             return new URI(wsUrl);
         } catch (Exception e) {
-            throw new RuntimeException("构建WebSocket URI失败: " + stream, e);
+            throw new RuntimeException("Failed to build WebSocket URI: " + stream, e);
         }
     }
 
@@ -172,7 +172,7 @@ public class DataFetcher {
             return;
         }
         
-        logger.info("\n========== 正在停止数据抓取服务 ==========");
+        logger.info("\n========== Stopping Data Fetcher Service ==========");
         
         isRunning = false;
         
@@ -187,7 +187,14 @@ public class DataFetcher {
         // 关闭数据处理
         dataHandler.shutdown();
         
-        logger.info("数据抓取服务已停止");
+        logger.info("Data fetcher service stopped");
     }
 }
+
+
+
+
+
+
+
 

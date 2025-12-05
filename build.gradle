@@ -27,6 +27,13 @@ dependencies {
     // 日志框架
     implementation 'ch.qos.logback:logback-classic:1.4.14'
     implementation 'org.slf4j:slf4j-api:2.0.9'
+    
+    // PostgreSQL JDBC驱动
+    implementation 'org.postgresql:postgresql:42.7.1'
+    
+    // 测试框架
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 application {
@@ -35,5 +42,27 @@ application {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// 配置JAR任务，设置主类
+jar {
+    manifest {
+        attributes(
+            'Main-Class': 'com.stableedge.Main',
+            'Implementation-Title': 'StableEdge',
+            'Implementation-Version': version
+        )
+    }
+    // 将依赖打包进JAR（创建fat jar）
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+// 添加测试数据库连接的任务
+task testDbConnection(type: JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.main.runtimeClasspath
+    mainClass = 'com.stableedge.TestDatabaseConnection'
 }
 

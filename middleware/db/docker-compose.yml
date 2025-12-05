@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg14
+    container_name: stableedge_timescaledb
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: stableedge_db
+      POSTGRES_USER: stableedge_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-stableedge_db_2025}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8 --lc-collate=C --lc-ctype=C"
+    volumes:
+      - stableedge_timescaledb_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./schemas:/docker-entrypoint-initdb.d/schemas
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stableedge_user -d stableedge_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - stableedge_network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: stableedge_pgadmin
+    ports:
+      - "8080:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@stableedge.com
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin2025}
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+    volumes:
+      - stableedge_pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - ./pgadmin/pgpass:/tmp/pgpassfile:ro
+    depends_on:
+      - timescaledb
+    restart: unless-stopped
+    networks:
+      - stableedge_network
+
+volumes:
+  stableedge_timescaledb_data:
+    driver: local
+  stableedge_pgadmin_data:
+    driver: local
+
+networks:
+  stableedge_network:
+    driver: bridge
+
+
