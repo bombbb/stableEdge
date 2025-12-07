@@ -45,6 +45,11 @@ public class ArbitrageDetector {
     /** 是否正在运行 */
     private final AtomicBoolean isRunning = new AtomicBoolean(false);
     
+    /** 上次交易时间（用于冷却机制） */
+    private volatile long lastTradeTime = 0;
+    
+    /** 系统启动时间（用于预热期） */
+    private final long systemStartTime = System.currentTimeMillis();
     
     /**
      * 构造函数
@@ -90,6 +95,22 @@ public class ArbitrageDetector {
      */
     private void detectOpportunity() {
         try {
+            // 检查系统预热期
+            long warmupPeriod = configManager.getLong("warmup_period_ms", 30000);
+            long elapsed = System.currentTimeMillis() - systemStartTime;
+            if (elapsed < warmupPeriod) {
+                logger.debug("System warming up, {}ms remaining", warmupPeriod - elapsed);
+                return;
+            }
+            
+            // 检查交易冷却时间
+            long cooldown = configManager.getLong("trade_cooldown_ms", 5000);
+            long timeSinceLastTrade = System.currentTimeMillis() - lastTradeTime;
+            if (timeSinceLastTrade < cooldown) {
+                logger.debug("Trade cooldown active, {}ms remaining", cooldown - timeSinceLastTrade);
+                return;
+            }
+            
             // 获取最新数据
             TickerData tickerFDUSD = marketDataHandler.getLatestTickerFDUSD();
             TickerData tickerUSDC = marketDataHandler.getLatestTickerUSDC();
@@ -173,24 +194,35 @@ public class ArbitrageDetector {
                 return; // 滑点过大，不下单
             }
             
-            // 计算手续费
-            double makerFeeRate = configManager.getDouble("maker_fee_rate");
-            double takerFeeRate = configManager.getDouble("taker_fee_rate");
-            double totalFee = (makerFeeRate + takerFeeRate) * tradeAmount;
-            double totalFeeRatio = makerFeeRate + takerFeeRate;
+            // 计算手续费（实际金额，USDT）
+            double makerFeeRate = configManager.getDouble("maker_fee_rate", 0.0);
+            double takerFeeRate = configManager.getDouble("taker_fee_rate", 0.0);
+            double feeAmount = (makerFeeRate + takerFeeRate) * tradeAmount;
             
-            // 计算净收益
-            double netProfit = bestSpread - totalSlippage - totalFeeRatio;
+            // 计算净收益（实际金额，USDT）
+            // 价差金额 = 价差比例 × 交易金额
+            double spreadAmount = bestSpread * tradeAmount;
+            // 滑点金额 = 滑点比例 × 交易金额
+            double slippageAmount = totalSlippage * tradeAmount;
+            // 净收益 = 价差金额 - 滑点金额 - 手续费金额
+            double netProfitAmount = spreadAmount - slippageAmount - feeAmount;
+            
+            // 检查最低盈利要求
+            double minProfitAmount = configManager.getDouble("min_profit_amount", 0.5);
+            
             strategyLogger.logNetProfitCheck(
-                bestSpread, totalSlippage, totalFeeRatio, netProfit, netProfit > 0
+                bestSpread, totalSlippage, (makerFeeRate + takerFeeRate), 
+                netProfitAmount / tradeAmount, netProfitAmount >= minProfitAmount
             );
             
-            if (netProfit <= 0) {
+            if (netProfitAmount < minProfitAmount) {
+                logger.debug("Net profit {} USDT < min profit {} USDT, skipping", 
+                           netProfitAmount, minProfitAmount);
                 return; // 净收益不足，不下单
             }
             
-            // 风控检查
-            double currentExposure = 0; // TODO: 从持仓管理器获取
+            // 风控检查：查询当前持仓
+            double currentExposure = getCurrentExposure();
             double maxExposure = configManager.getDouble("max_exposure_amount");
             boolean riskPassed = (currentExposure + tradeAmount) <= maxExposure;
             strategyLogger.logRiskCheck(currentExposure, tradeAmount, maxExposure, riskPassed);
@@ -201,6 +233,9 @@ public class ArbitrageDetector {
             
             // 所有检查通过，执行下单
             strategyLogger.logOrderDecision(true, "All checks passed, executing arbitrage trade");
+            
+            // 更新最后交易时间
+            lastTradeTime = System.currentTimeMillis();
             
             if (direction1) {
                 // 买入FDUSDUSDT，卖出USDCUSDT
@@ -300,6 +335,30 @@ public class ArbitrageDetector {
             this.buySlippage = buySlippage;
             this.sellSlippage = sellSlippage;
         }
+    }
+    
+    /**
+     * 获取当前持仓金额（用于风控检查）
+     */
+    private double getCurrentExposure() {
+        try {
+            String sql = "SELECT COALESCE(SUM(quantity * entry_price), 0) as total_exposure " +
+                        "FROM position WHERE status = 'OPEN'";
+            
+            com.stableedge.config.DatabaseConfig dbConfig = 
+                com.stableedge.config.DatabaseConfig.getInstance();
+            
+            try (java.sql.Connection conn = dbConfig.getConnection();
+                 java.sql.PreparedStatement stmt = conn.prepareStatement(sql);
+                 java.sql.ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getDouble("total_exposure");
+                }
+            }
+        } catch (Exception e) {
+            logger.error("Failed to get current exposure", e);
+        }
+        return 0.0;
     }
     
     /**

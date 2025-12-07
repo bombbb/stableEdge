@@ -80,3 +80,4 @@ COMMENT ON COLUMN fills.trade_time IS 'Fill time (Binance server time)';
 COMMENT ON COLUMN fills.created_at IS 'Record creation time';
 COMMENT ON COLUMN fills.intent_id IS 'Related trade intent ID';
 
+

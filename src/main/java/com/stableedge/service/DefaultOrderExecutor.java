@@ -82,10 +82,10 @@ public class DefaultOrderExecutor implements OrderExecutor {
             Long buyFillId = createFill(buyOrderId, buyPrice, buyQuantity, buyFee, "USDT", true);
             Long sellFillId = createFill(sellOrderId, sellPrice, buyQuantity, sellFee, "USDT", false);
             
-            // 创建持仓记录
+            // 创建持仓记录（传递实际净收益）
             Long positionId = createPosition(
                 buySymbol, buyQuantity, buyPrice, sellSymbol, 
-                sellPrice, buyOrderId, sellOrderId
+                sellPrice, buyOrderId, sellOrderId, netProfit
             );
             
             // 更新余额（模拟和真实模式都使用相同的余额管理器）
@@ -246,11 +246,11 @@ public class DefaultOrderExecutor implements OrderExecutor {
      */
     private Long createPosition(String buySymbol, BigDecimal quantity, BigDecimal entryPrice,
                                 String sellSymbol, BigDecimal exitPrice,
-                                Long entryOrderId, Long exitOrderId) throws SQLException {
+                                Long entryOrderId, Long exitOrderId, BigDecimal netProfit) throws SQLException {
         Instant now = Instant.now();
         
-        // 计算盈亏
-        BigDecimal realizedPnl = exitPrice.subtract(entryPrice).multiply(quantity);
+        // 使用实际净收益（已扣除手续费和滑点）
+        BigDecimal realizedPnl = netProfit;
         
         String sql = "INSERT INTO position " +
                     "(symbol, side, quantity, entry_price, current_price, " +

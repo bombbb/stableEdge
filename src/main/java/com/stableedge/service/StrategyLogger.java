@@ -54,7 +54,7 @@ public class StrategyLogger {
     public void logNetProfitCheck(double spread, double totalSlippage, double totalFee, 
                                  double netProfit, boolean passed) {
         String status = passed ? "[PASS]" : "[REJECT]";
-        String reason = passed ? "" : " (net profit <= 0, no profit after costs)";
+        String reason = passed ? "" : " (net profit < min profit amount)";
         
         logger.info("[Strategy] Net Profit Check");
         logger.info("  - Spread: {} ({:.6f}%)", formatDecimal(spread), spread * 100);

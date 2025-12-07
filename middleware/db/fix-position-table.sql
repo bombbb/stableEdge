@@ -88,3 +88,4 @@ COMMENT ON COLUMN position.update_time IS 'Last update time';
 COMMENT ON COLUMN position.close_time IS 'Close time (close order execution time)';
 COMMENT ON COLUMN position.created_at IS 'Record creation time';
 
+

@@ -51,11 +51,11 @@ ON CONFLICT (config_key) DO NOTHING;
 -- 交易参数配置 (TRADING)
 -- ========================================
 
--- 目标价差阈值
+-- 目标价差阈值（调整为0.25%，确保覆盖成本）
 INSERT INTO system_config (config_key, config_value, config_type, category, description, default_value, min_value, max_value, is_required, is_readonly)
-VALUES ('target_spread', '0.0003', 'DOUBLE', 'TRADING',
-    '目标价差阈值。套利机会的最低价差要求，必须覆盖手续费、滑点和风控缓冲。例如0.0003表示0.03%（3个基点）。实际价差必须 >= target_spread 才会下单。',
-    '0.0003', 0.0001, 0.01, TRUE, FALSE)
+VALUES ('target_spread', '0.0025', 'DOUBLE', 'TRADING',
+    '目标价差阈值。套利机会的最低价差要求，必须覆盖手续费、滑点和风控缓冲。例如0.0025表示0.25%（25个基点）。实际价差必须 >= target_spread 才会下单。',
+    '0.0025', 0.0001, 0.01, TRUE, FALSE)
 ON CONFLICT (config_key) DO NOTHING;
 
 -- 最大允许滑点
@@ -98,6 +98,27 @@ INSERT INTO system_config (config_key, config_value, config_type, category, desc
 VALUES ('min_fill_ratio', '0.3', 'DOUBLE', 'TRADING',
     '最小成交比例。如果订单成交比例低于此值（例如0.3表示30%），自动撤单并重新评估。对于稳定币市场，30%的阈值较为合理，既能处理流动性不足情况，又不会过于激进。对冲端会根据实际成交量下单，而非预期下单量。',
     '0.3', 0.1, 0.9, TRUE, FALSE)
+ON CONFLICT (config_key) DO NOTHING;
+
+-- 最低盈利金额（USDT）
+INSERT INTO system_config (config_key, config_value, config_type, category, description, default_value, min_value, max_value, is_required, is_readonly)
+VALUES ('min_profit_amount', '0.5', 'DOUBLE', 'TRADING', 
+    '最低盈利金额（USDT）。扣除所有成本后，净收益必须 >= 此值才会下单。建议0.5-1.0 USDT。',
+    '0.5', 0.1, 10, TRUE, FALSE)
+ON CONFLICT (config_key) DO NOTHING;
+
+-- 交易冷却时间（毫秒）
+INSERT INTO system_config (config_key, config_value, config_type, category, description, default_value, min_value, max_value, is_required, is_readonly)
+VALUES ('trade_cooldown_ms', '5000', 'LONG', 'TRADING',
+    '交易冷却时间（毫秒）。两次交易之间的最小时间间隔，防止过度频繁交易。建议3-10秒。',
+    '5000', 1000, 60000, TRUE, FALSE)
+ON CONFLICT (config_key) DO NOTHING;
+
+-- 系统预热时间（毫秒）
+INSERT INTO system_config (config_key, config_value, config_type, category, description, default_value, min_value, max_value, is_required, is_readonly)
+VALUES ('warmup_period_ms', '30000', 'LONG', 'TRADING',
+    '系统预热时间（毫秒）。系统启动后，等待此时间后才开始交易，用于收集稳定的市场数据。建议30-60秒。',
+    '30000', 10000, 300000, TRUE, FALSE)
 ON CONFLICT (config_key) DO NOTHING;
 
 -- ========================================

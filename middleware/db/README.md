@@ -76,6 +76,12 @@ pgAdmin 已预配置两个服务器连接：
    - Database: postgres
    - Username: stableedge_user
 
+**重要提示：** 如果在 pgAdmin UI 中手动配置连接参数，请注意：
+- **SSL 模式**必须使用**英文值**，不能使用中文
+- 有效值：`disable`, `allow`, `prefer`, `require`, `verify-ca`, `verify-full`
+- 推荐使用：`prefer`（如果设置为中文"偏好"会导致连接失败）
+- 如果遇到 "invalid sslmode value" 错误，请检查连接参数中的 SSL 模式值是否为英文
+
 ## 数据库表结构
 
 ### 1. market_tick（市场行情快照表）
@@ -251,6 +257,11 @@ docker exec -i stableedge_timescaledb psql -U stableedge_user stableedge_db < ba
 1. 检查数据库是否启动: `docker-compose ps`
 2. 检查用户名密码是否正确
 3. 检查防火墙设置
+4. **SSL 模式错误**: 如果看到 "invalid sslmode value" 错误：
+   - 检查连接参数中的 SSL 模式是否为英文值（如 `prefer`）
+   - 不要使用中文值（如"偏好"）
+   - 可以删除 SSL 模式参数，使用默认值
+   - 或者将值改为：`prefer`, `require`, `disable` 等英文值
 
 ### 性能问题
 
